@@ -62,16 +62,19 @@ function pintarEditor(activa = false, mensaje = "") {
     } catch (err) {
       const estado = cont.querySelector('[role="status"]');
       if (estado) { estado.textContent = err.message; estado.classList.add("error"); }
+    } finally {
+      importar.value = "";
     }
   });
   const botonImportar = boton("Importar archivo .md", () => importar.click());
+  const ayudaImportar = h("p", "nota", "Formato: usa encabezados ## 1. ... con la pregunta en el encabezado o en la línea siguiente. Agrega cuatro opciones A) o A. y marca una sola respuesta correcta con ✅, ✔ o ✓. De 3 a 10 preguntas.");
   acciones.append(
     boton("+ Agregar pregunta", () => { if (preguntas.length >= 10) return; preguntas.push({ texto: "", opciones: ["", "", "", ""], correcta: 0, articuloId: "" }); pintarEditor(activar.checked); }, ""),
     boton("Vista previa", () => { vistaPrevia = true; pintarEditor(activar.checked); }, ""),
     boton("Guardar", () => guardarTrivia(activar.checked, msg), "primario")
   );
   const msg = h("p", "nota", mensaje); msg.setAttribute("role", "status");
-  cont.replaceChildren(cab, activarLabel, importar, botonImportar, lista, acciones, msg);
+  cont.replaceChildren(cab, activarLabel, importar, botonImportar, ayudaImportar, lista, acciones, msg);
   if (vistaPrevia) cont.append(pintarVistaPrevia(() => { vistaPrevia = false; pintarEditor(activar.checked); }));
 }
 
@@ -87,16 +90,19 @@ function parsearMarkdown(markdown) {
   return inicios.map((inicio, indice) => {
     const fin = inicios[indice + 1] ?? lineas.length;
     const encabezado = lineas[inicio].replace(/^##\s+\d+\.\s+/, "").trim();
-    const dosPuntos = encabezado.indexOf(":");
+    const preguntaEnEncabezado = /\?\s*$/.test(encabezado);
+    const dosPuntos = preguntaEnEncabezado ? -1 : encabezado.indexOf(":");
     const tituloArticulo = dosPuntos >= 0 ? encabezado.slice(dosPuntos + 1).trim().replace(/^['"“”‘’]|['"“”‘’]$/g, "") : "";
-    let texto = "";
+    let texto = preguntaEnEncabezado ? encabezado : "";
     const opciones = [];
     for (const linea of lineas.slice(inicio + 1, fin)) {
-      const opcion = linea.match(/^\s*[-*]\s*[a-dA-D]\)\s*(.*?)\s*$/);
+      if (/^\s*#{1,6}\s/.test(linea)) break;
+      const opcion = linea.match(/^\s*(?:[-*+]\s*)?(?:\*\*)?[a-dA-D][.)]\s*(.*?)\s*$/);
       if (opcion) {
         const marcada = /✅|✔|✓/.test(opcion[1]);
-        opciones.push({ texto: opcion[1].replace(/\s*(✅|✔|✓)\s*/g, "").trim(), marcada });
-      } else if (!opciones.length && linea.trim() && !/^[-*_]{3,}$/.test(linea.trim())) {
+        const textoOpcion = opcion[1].replace(/\\\s*$/, "").replace(/\*\*\s*$/, "").replace(/\s*(✅|✔|✓)\s*/g, "").trim();
+        opciones.push({ texto: textoOpcion, marcada });
+      } else if (!preguntaEnEncabezado && !opciones.length && linea.trim() && !/^[-*_]{3,}$/.test(linea.trim())) {
         texto = texto ? `${texto} ${linea.trim()}` : linea.trim();
       }
     }
