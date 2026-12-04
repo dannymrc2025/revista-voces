@@ -59,7 +59,10 @@ a { color: var(--oro); }
   background: rgba(255, 255, 255, .04); padding: .75rem; border-radius: 14px;
   border: 1.5px solid var(--oro-suave); color: inherit; text-decoration: none;
 }
-.tarjeta img { width: 100%; height: auto; border-radius: 6px; background: var(--papel); }
+.tarjeta img {
+  width: 100%; aspect-ratio: 1000 / 1294; object-fit: cover;
+  border-radius: 6px; background: var(--papel);
+}
 .tarjeta strong { font-family: var(--titulos); font-weight: 600; }
 .tarjeta span { opacity: .75; font-size: .9rem; }
 .tarjeta-proximamente { cursor: default; }
